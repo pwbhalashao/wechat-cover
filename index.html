@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>公众号封面图生成器</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",sans-serif;background:#eef1f5;color:#1c2430}
+header{max-width:1280px;margin:0 auto;padding:20px 24px 0}
+h1{margin:0;font-size:22px;letter-spacing:.5px}
+header p{margin:2px 0 0;color:#667085;font-size:13px}
+.app{display:grid;grid-template-columns:350px minmax(0,1fr);gap:20px;max-width:1280px;margin:0 auto;padding:16px 24px}
+.panel,.stage{background:#fff;border:1px solid #dde2ea;border-radius:10px;padding:16px}
+.panel{align-self:start}
+h3{margin:16px 0 6px;font-size:13px;color:#667085;font-weight:600}
+h3:first-child{margin-top:0}
+label{display:flex;justify-content:space-between;margin:8px 0 3px;font-size:13px}
+label b{font-weight:500;color:#667085}
+input[type=text],input[type=email],textarea{width:100%;padding:8px 10px;border:1px solid #cfd6e0;border-radius:6px;font:inherit;background:#fff;color:inherit}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid #2457d6;outline-offset:1px}
+textarea{resize:vertical}
+#ti{font-size:17px;font-weight:700}
+input[type=range]{width:100%;accent-color:#2457d6}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:1px solid #cfd6e0;background:#fff;color:inherit;border-radius:6px;padding:6px 12px}
+button:hover{border-color:#2457d6}
+.pri{background:#2457d6;border-color:#2457d6;color:#fff}
+.pri:hover{background:#1c47b3}
+.sw{width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #b8c0cc}
+input[type=color]{width:34px;height:26px;padding:0;border:1px solid #b8c0cc;border-radius:6px;background:none;cursor:pointer}
+.on{outline:2px solid #2457d6;outline-offset:2px}
+.al button{flex:1}
+.tpl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tpl button{height:40px;padding:0;font-size:12px;color:#fff;text-shadow:0 1px 2px #000a;border-color:transparent}
+.chk{display:flex;gap:14px;flex-wrap:wrap}
+.chk label{display:flex;gap:5px;margin:0;align-items:center;justify-content:flex-start;font-size:13px}
+canvas{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 2px 14px #1c243026}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px;flex-wrap:wrap}
+.bar span{color:#667085;font-size:12px}
+footer{max-width:1280px;margin:0 auto;padding:4px 24px 28px;color:#667085;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+footer input{width:220px}
+@media(max-width:860px){.app{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>公众号封面图生成器</h1>
+  <p>输入文案、选好背景，右侧实时预览，一键导出 900×383 的 PNG。所有处理都在本机完成。</p>
+</header>
+
+<div class="app">
+  <section class="panel">
+    <h3>文案</h3>
+    <label for="ti">主标题 <b>回车可手动换行</b></label>
+    <textarea id="ti" rows="2" maxlength="60" placeholder="输入主标题"></textarea>
+    <label for="su">副标题</label>
+    <input type="text" id="su" maxlength="60" placeholder="输入副标题">
+    <label for="au">作者 / 公众号名</label>
+    <input type="text" id="au" maxlength="30" placeholder="例如：公众号｜某某笔记">
+
+    <h3>文字样式</h3>
+    <label for="sz">主标题字号 <b id="szv"></b></label>
+    <input type="range" id="sz" min="28" max="96" step="1">
+    <label for="ls">字距 <b id="lsv"></b></label>
+    <input type="range" id="ls" min="-2" max="20" step="1">
+    <label>文字颜色</label>
+    <div class="row" id="sws"><input type="color" id="cc" title="自定义颜色"></div>
+    <label>对齐方式</label>
+    <div class="row al" id="al">
+      <button data-a="left">左对齐</button><button data-a="center">居中</button><button data-a="right">右对齐</button>
+    </div>
+    <label for="ps">上下位置 <b id="psv"></b></label>
+    <input type="range" id="ps" min="0" max="100" step="1">
+
+    <h3>背景</h3>
+    <div class="tpl" id="tpl"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="upb">上传本地图片</button>
+      <input type="file" id="up" accept="image/*" hidden>
+      <label for="bc" style="margin:0;gap:6px;justify-content:flex-start;align-items:center">底色 <input type="color" id="bc"></label>
+    </div>
+
+    <h3>装饰</h3>
+    <div class="chk">
+      <label><input type="checkbox" id="geo">几何图形</label>
+      <label><input type="checkbox" id="line">线条</label>
+      <label><input type="checkbox" id="badge">“原创”角标</label>
+    </div>
+  </section>
+
+  <section class="stage">
+    <canvas id="cv" width="900" height="383" aria-label="封面预览"></canvas>
+    <div class="bar">
+      <span>画布 900 × 383 px · 图片仅在浏览器内读取，不会上传</span>
+      <div class="row">
+        <button id="smp">示例封面</button>
+        <button id="ex" class="pri">导出 PNG</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <span>想要更多模板 / 批量生成？请留邮箱告诉我</span>
+  <input type="email" id="em" placeholder="you@example.com" aria-label="邮箱">
+  <button id="sub">提交</button>
+  <span id="msg" role="status"></span>
+</footer>
+
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),W=900,H=383,
+F='"PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",sans-serif',
+GRID='rgba(255,255,255,.25) 1px,transparent 1px) 0 0/8px 8px',
+T=[
+ {n:'深蓝',c:['#0b1f4d','#1d4ed8','#38bdf8']},
+ {n:'暖橙',c:['#b45309','#ea580c','#f59e0b']},
+ {n:'墨绿',c:['#052e22','#0f6b4f','#2dd4a0']},
+ {n:'玫红',c:['#6d0f33','#d81b6a','#fb7185']},
+ {n:'纯色',p:'#1f2a44'},
+ {n:'网格',k:'grid',p:'linear-gradient('+GRID+',linear-gradient(90deg,'+GRID+',#1f2a44'},
+ {n:'斜纹',k:'stripe',p:'repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 4px,transparent 4px 8px),#1f2a44'}
+],
+COLORS=['#ffffff','#fff3d6','#ffd166','#7dd3fc','#86efac','#fda4af','#e5e7eb','#111827'],
+S={title:'',sub:'',au:'',size:56,ls:2,color:'#ffffff',al:'left',y:50,t:0,bgc:'#1f2a44',geo:1,line:1,badge:1,img:null};
+
+// 逐字绘制，自带字距与自动换行
+function meas(s,sp){let w=0;for(const c of s)w+=ctx.measureText(c).width+sp;return s?w-sp:0}
+function wrap(t,font,sp,mw){
+  ctx.font=font;if(!t.trim())return[];const out=[];
+  for(const p of t.split('\n')){let l='';for(const c of p){if(l&&meas(l+c,sp)>mw){out.push(l);l=c}else l+=c}out.push(l)}
+  return out}
+function put(s,x,y,sp,al){
+  const w=meas(s,sp);let cx=al=='left'?x:al=='center'?x-w/2:x-w;
+  for(const c of s){ctx.fillText(c,cx,y);cx+=ctx.measureText(c).width+sp}}
+
+function bg(){
+  if(S.t<0&&S.img){
+    const r=Math.max(W/S.img.width,H/S.img.height),w=S.img.width*r,h=S.img.height*r;
+    ctx.drawImage(S.img,(W-w)/2,(H-h)/2,w,h);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,W,H);return}
+  const t=T[S.t];
+  if(t.c){const g=ctx.createLinearGradient(0,0,W,H);t.c.forEach((c,i)=>g.addColorStop(i/(t.c.length-1),c));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);return}
+  ctx.fillStyle=S.bgc;ctx.fillRect(0,0,W,H);ctx.beginPath();
+  if(t.k=='grid'){ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1;
+    for(let x=0;x<=W;x+=30){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H)}
+    for(let y=0;y<=H;y+=30){ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5)}}
+  if(t.k=='stripe'){ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=12;
+    for(let x=-H;x<W;x+=40){ctx.moveTo(x,H);ctx.lineTo(x+H,0)}}
+  ctx.stroke()}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);bg();
+  ctx.save();
+  if(S.geo){
+    ctx.fillStyle='#fff';ctx.globalAlpha=.15;ctx.beginPath();ctx.arc(790,80,120,0,7);ctx.fill();
+    ctx.globalAlpha=.1;ctx.beginPath();ctx.arc(850,335,70,0,7);ctx.fill();
+    ctx.save();ctx.translate(700,310);ctx.rotate(.6);ctx.fillRect(-28,-28,56,56);ctx.restore();
+    ctx.globalAlpha=.2;ctx.beginPath();ctx.moveTo(610,40);ctx.lineTo(650,40);ctx.lineTo(630,10);ctx.closePath();ctx.fill()}
+  if(S.line){
+    ctx.globalAlpha=.4;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(16,16,W-32,H-32);
+    ctx.globalAlpha=.3;ctx.beginPath();ctx.moveTo(64,H-68);ctx.lineTo(W-64,H-68);ctx.lineWidth=1;ctx.stroke()}
+  if(S.badge){
+    ctx.fillStyle='#e53935';ctx.fillRect(W-96,28,66,30);
+    ctx.fillStyle='#fff';ctx.font='700 17px '+F;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('原创',W-63,43.5)}
+  ctx.restore();
+
+  ctx.save();
+  const pad=64,al=S.al,x=al=='left'?pad:al=='center'?W/2:W-pad,ts=S.size,ss=Math.round(ts*.42),
+  tf='800 '+ts+'px '+F,sf='500 '+ss+'px '+F,mw=W-pad*2,
+  tl=wrap(S.title,tf,S.ls,mw),sl=wrap(S.sub,sf,S.ls/2,mw),
+  lh=ts*1.25,sh=ss*1.6,gap=sl.length?ts*.25:0,bh=tl.length*lh+gap+sl.length*sh,
+  y=44+Math.max(0,H-130-bh)*S.y/100;
+  ctx.fillStyle=S.color;ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;
+  ctx.font=tf;tl.forEach((s,i)=>put(s,x,y+lh*(i+.5),S.ls,al));
+  ctx.font=sf;ctx.globalAlpha=.88;sl.forEach((s,i)=>put(s,x,y+tl.length*lh+gap+sh*(i+.5),S.ls/2,al));
+  ctx.font='600 18px '+F;ctx.globalAlpha=.85;put(S.au,x,H-40,2,al);
+  ctx.restore();
+
+  $('szv').textContent=S.size+' px';$('lsv').textContent=S.ls+' px';$('psv').textContent=S.y+'%';
+  [...$('tpl').children].forEach((b,i)=>b.classList.toggle('on',i==S.t));
+  [...$('al').children].forEach(b=>b.classList.toggle('on',b.dataset.a==S.al));
+  [...$('sws').querySelectorAll('.sw')].forEach(b=>b.classList.toggle('on',b.dataset.c==S.color.toLowerCase()))}
+
+function sync(){
+  $('ti').value=S.title;$('su').value=S.sub;$('au').value=S.au;$('sz').value=S.size;$('ls').value=S.ls;
+  $('ps').value=S.y;$('cc').value=S.color;$('bc').value=S.bgc;
+  $('geo').checked=!!S.geo;$('line').checked=!!S.line;$('badge').checked=!!S.badge}
+
+function sample(){
+  Object.assign(S,{title:'30 天学会高效写作',sub:'从选题到排版，一套可复制的公众号写作流程',au:'公众号｜笔记小站',
+    size:56,ls:2,color:'#ffffff',al:'left',y:50,t:0,geo:1,line:1,badge:1});
+  sync();draw()}
+
+// 控件绑定
+const map={ti:['title',0],su:['sub',0],au:['au',0],sz:['size',1],ls:['ls',1],ps:['y',1],bc:['bgc',0],cc:['color',0]};
+for(const id in map)$(id).addEventListener('input',e=>{
+  const[k,n]=map[id];S[k]=n?+e.target.value:e.target.value;
+  if(id=='bc'&&S.t<0)S.t=4;draw()});
+['geo','line','badge'].forEach(k=>$(k).onchange=e=>{S[k]=e.target.checked?1:0;draw()});
+$('al').onclick=e=>{if(e.target.dataset.a){S.al=e.target.dataset.a;draw()}};
+T.forEach((t,i)=>{
+  const b=document.createElement('button');b.textContent=t.n;b.title=t.n+'背景';
+  b.style.background=t.p||'linear-gradient(135deg,'+t.c.join(',')+')';
+  b.onclick=()=>{S.t=i;draw()};$('tpl').append(b)});
+COLORS.forEach(c=>{
+  const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.title=c;b.style.background=c;
+  b.onclick=()=>{S.color=c;$('cc').value=c;draw()};$('sws').insertBefore(b,$('cc'))});
+
+// 本地图片背景：FileReader 读取，不上传
+$('upb').onclick=()=>$('up').click();
+$('up').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{S.img=im;S.t=-1;draw()};im.src=r.result};
+  r.readAsDataURL(f);e.target.value=''};
+
+$('smp').onclick=sample;
+$('ex').onclick=()=>cv.toBlob(b=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='wechat-cover.png';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)},'image/png');
+
+// 留邮箱：仅本地提示，没有发送任何请求。需要真正收集时，在此处把 v 发到你自己的接口。
+function leaveMail(){
+  const v=$('em').value.trim(),m=$('msg');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){m.textContent='请输入有效的邮箱地址';m.style.color='#c62828';return}
+  m.textContent='已记录，谢谢！';m.style.color='#1b7f4b';$('em').value=''}
+$('sub').onclick=leaveMail;
+$('em').onkeydown=e=>{if(e.key=='Enter')leaveMail()};
+
+sample();
+</script>
+</body>
+</html>
